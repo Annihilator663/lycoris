@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070c">
+<title>Для Маши ♡</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#07070c; }
+  body { color:#f8e9ef; font-family: Georgia, "Times New Roman", serif; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 48%, transparent 25%, rgba(0,0,0,.62) 100%); }
+  .top { position:fixed; top:max(24px, env(safe-area-inset-top)); width:100%; text-align:center; letter-spacing:.28em; font: 10px/1.5 system-ui,sans-serif; color:rgba(255,220,232,.55); text-transform:uppercase; }
+  .message { position:fixed; left:8%; right:8%; bottom:max(8%, env(safe-area-inset-bottom)); text-align:center; opacity:0; transform:translateY(12px); animation: reveal 2s ease 7s forwards; text-shadow:0 0 24px rgba(255,65,112,.22); }
+  .message .name { font-size:clamp(32px, 9vw, 48px); color:#ffdce7; font-style:italic; }
+  .message .line { margin-top:12px; font-size:clamp(15px, 4vw, 19px); line-height:1.55; color:rgba(255,232,239,.78); }
+  .message .heart { color:#ff5b83; font-size:22px; margin-top:10px; }
+  .hint { position:fixed; bottom:20px; width:100%; text-align:center; color:rgba(255,255,255,.25); font:9px system-ui,sans-serif; letter-spacing:.12em; }
+  @keyframes reveal { to { opacity:1; transform:translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .message { animation-delay:1s; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="vignette"></div>
+<div class="top">a little universe, just for you</div>
+<div class="message">
+  <div class="name">Маша ♡</div>
+  <div class="line">Пусть в новом году сбывается всё самое светлое.<br>А я хочу встречать его рядом с тобой.</div>
+  <div class="heart">✦ &nbsp; ♥ &nbsp; ✦</div>
+</div>
+<div class="hint">made with a little bit of code</div>
+<script>
+(() => {
+ const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+ let w,h,dpr,particles=[],stars=[],start=performance.now();
+ const rand=(a,b)=>a+Math.random()*(b-a);
+ function resize(){
+   dpr=Math.min(devicePixelRatio||1,2); w=innerWidth; h=innerHeight;
+   canvas.width=w*dpr; canvas.height=h*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+   make();
+ }
+ function make(){
+   particles=[]; stars=[];
+   const cx=w/2, cy=h*.42, scale=Math.min(w,h)*.0032;
+   // Petals are long curved ribbons radiating from the flower's heart.
+   for(let p=0;p<9;p++){
+     const base=(Math.PI*2*p/9)-Math.PI/2;
+     const len=rand(75,118)*scale/0.32;
+     const bend=rand(-.48,.48);
+     for(let i=0;i<100;i++){
+       const t=i/99;
+       const a=base + bend*Math.sin(t*Math.PI) + .18*Math.sin(t* Math.PI*1.6);
+       const r= t*len;
+       const x=cx+Math.cos(a)*r*(.72+.28*t);
+       const y=cy+Math.sin(a)*r*.72 - Math.sin(t*Math.PI)*len*.12;
+       const spread=(1-t)*2.5+0.6;
+       particles.push({x:x+rand(-spread,spread),y:y+rand(-spread,spread), delay:rand(1.0,5.6)+t*.7, size:rand(9,14), hue:rand(340,355), phase:rand(0,6.28)});
+     }
+   }
+   // Fine stamens extending beyond the petals.
+   for(let k=0;k<11;k++){
+     const a=-Math.PI/2+(k-5)*.24, len=rand(90,145)*Math.min(w,h)/390;
+     for(let i=0;i<34;i++){
+       const t=i/33, r=len*t;
+       particles.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r*.9,delay:rand(3.2,6.4),size:rand(8,12),hue:rand(345,355),phase:rand(0,6.28),stamen:true});
+     }
+   }
+   for(let i=0;i<90;i++) stars.push({x:rand(0,w),y:rand(0,h),s:rand(.4,1.5),a:rand(.15,.65),p:rand(0,6.28)});
+ }
+ function draw(now){
+   const t=(now-start)/1000;
+   ctx.clearRect(0,0,w,h);
+   const bg=ctx.createRadialGradient(w/2,h*.42,10,w/2,h*.42,Math.max(w,h)*.7);
+   bg.addColorStop(0,'#1b0a15'); bg.addColorStop(.55,'#0c0810'); bg.addColorStop(1,'#05050a');
+   ctx.fillStyle=bg; ctx.fillRect(0,0,w,h);
+   for(const s of stars){
+     const a=s.a*(.65+.35*Math.sin(t*1.2+s.p));
+     ctx.fillStyle=`rgba(255,190,211,${a})`; ctx.fillRect(s.x,s.y,s.s,s.s);
+   }
+   const cx=w/2, cy=h*.42;
+   // Stem appears after the flower starts forming.
+   if(t>3.7){
+     const progress=Math.min(1,(t-3.7)/2.8);
+     ctx.save(); ctx.strokeStyle=`rgba(255,91,130,${.48*progress})`; ctx.lineWidth=1.5;
+     ctx.shadowColor='#ff315f'; ctx.shadowBlur=14;
+     ctx.beginPath(); ctx.moveTo(cx,cy+4); ctx.quadraticCurveTo(cx-18,cy+100,cx+3,cy+Math.min(h*.36,245)*progress); ctx.stroke(); ctx.restore();
+   }
+   // Binary particles resolve into the flower, with a soft glowing trail.
+   for(const p of particles){
+     const q=Math.max(0,Math.min(1,(t-p.delay)/1.8));
+     if(q<=0) continue;
+     const flicker=.65+.35*Math.sin(t*3+p.phase);
+     ctx.globalAlpha=q*(p.stamen?.55:.78)*flicker;
+     ctx.fillStyle=p.stamen?'#ff8aa8':`hsl(${p.hue}, 95%, ${58+12*Math.sin(p.phase)}%)`;
+     ctx.shadowColor=p.stamen?'#ff6c91':'#ff245d'; ctx.shadowBlur=8;
+     ctx.font=`${p.size}px ui-monospace, monospace`;
+     ctx.fillText(Math.sin(p.phase)>0?'0':'1',p.x,p.y);
+   }
+   ctx.globalAlpha=1; ctx.shadowBlur=0;
+   // Tiny heart slowly appears above-right of the flower.
+   if(t>6){
+     const a=Math.min(1,(t-6)/1.4);
+     ctx.save(); ctx.translate(cx+w*.19,cy-65); ctx.scale(.8+a*.2,.8+a*.2);
+     ctx.strokeStyle=`rgba(255,91,130,${a*.9})`; ctx.lineWidth=2; ctx.shadowColor='#ff386b'; ctx.shadowBlur=15;
+     ctx.beginPath(); ctx.moveTo(0,12); ctx.bezierCurveTo(-35,-12,-12,-34,0,-13); ctx.bezierCurveTo(13,-34,35,-12,0,12); ctx.stroke(); ctx.restore();
+   }
+   requestAnimationFrame(draw);
+ }
+ addEventListener('resize',resize); resize(); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
